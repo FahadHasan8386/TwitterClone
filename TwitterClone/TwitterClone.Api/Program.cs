@@ -26,7 +26,7 @@ builder.Services.AddCors(options =>
         .WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
                      ?? ["http://localhost:3000"])
         .AllowAnyHeader()
-        .AllowAnyMethod());
+        .AllowAnyMethod()); 
 });
 
 
