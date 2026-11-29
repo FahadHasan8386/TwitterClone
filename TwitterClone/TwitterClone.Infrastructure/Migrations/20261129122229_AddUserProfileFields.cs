@@ -5,10 +5,10 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
 
-namespace TwitterClone.Infrastructure.Persistence.Migrations
+namespace TwitterClone.Infrastructure.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialCreate : Migration
+    public partial class AddUserProfileFields : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -55,6 +55,9 @@ namespace TwitterClone.Infrastructure.Persistence.Migrations
                     Email = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
                     PhoneNumber = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true),
                     PasswordHash = table.Column<string>(type: "text", nullable: false),
+                    Username = table.Column<string>(type: "character varying(15)", maxLength: 15, nullable: false),
+                    Bio = table.Column<string>(type: "character varying(160)", maxLength: 160, nullable: false),
+                    AvatarUrl = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     ModifiedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     CreatedBy = table.Column<Guid>(type: "uuid", nullable: false),
@@ -331,21 +334,9 @@ namespace TwitterClone.Infrastructure.Persistence.Migrations
                 columns: new[] { "Id", "CreatedAt", "CreatedBy", "ModifiedAt", "ModifiedBy", "Name" },
                 values: new object[,]
                 {
-                    { new Guid("292a833e-b9d8-4a72-a806-e05bef083a13"), new DateTime(2026, 11, 17, 13, 40, 7, 380, DateTimeKind.Utc).AddTicks(8887), new Guid("00000000-0000-0000-0000-000000000000"), null, null, "Roles.Manage" },
-                    { new Guid("2fc2a969-a8e8-440a-ac98-80694a262690"), new DateTime(2026, 11, 17, 13, 40, 7, 380, DateTimeKind.Utc).AddTicks(8867), new Guid("00000000-0000-0000-0000-000000000000"), null, null, "Users.Read" },
-                    { new Guid("349ce812-3e43-4a6a-ae5f-e38ae72e1712"), new DateTime(2026, 11, 17, 13, 40, 7, 380, DateTimeKind.Utc).AddTicks(8870), new Guid("00000000-0000-0000-0000-000000000000"), null, null, "Users.Delete" }
-                });
-
-            migrationBuilder.InsertData(
-                table: "RolePermissions",
-                columns: new[] { "Id", "CreatedAt", "CreatedBy", "ModifiedAt", "ModifiedBy", "PermissionId", "RoleId" },
-                values: new object[,]
-                {
-                    { new Guid("47a6a4e4-0250-46c6-9995-a529a294d520"), new DateTime(2026, 11, 17, 13, 40, 7, 382, DateTimeKind.Utc).AddTicks(9992), new Guid("00000000-0000-0000-0000-000000000000"), null, null, new Guid("e5167125-5d05-4c24-882c-4f66267f5b27"), new Guid("663a711b-7786-4eca-b983-e34562bdc743") },
-                    { new Guid("707e4df6-6019-4217-bfe6-7843d7fd70d3"), new DateTime(2026, 11, 17, 13, 40, 7, 382, DateTimeKind.Utc).AddTicks(9994), new Guid("00000000-0000-0000-0000-000000000000"), null, null, new Guid("ade77b41-a64d-4f88-a2d1-3be5caa4291f"), new Guid("2c89c869-de6c-441a-a258-53fbe2ffbfd3") },
-                    { new Guid("858b0e2f-b3da-4fb7-bda4-b62096087aa9"), new DateTime(2026, 11, 17, 13, 40, 7, 382, DateTimeKind.Utc).AddTicks(9858), new Guid("00000000-0000-0000-0000-000000000000"), null, null, new Guid("0ec16f09-39be-422c-b269-09f4825eca39"), new Guid("c663247b-74ce-4b25-b2e8-23f5aa602ded") },
-                    { new Guid("8f8882ad-cfc8-40bf-a75e-6a39a5c71651"), new DateTime(2026, 11, 17, 13, 40, 7, 382, DateTimeKind.Utc).AddTicks(9999), new Guid("00000000-0000-0000-0000-000000000000"), null, null, new Guid("e6ff083f-9a16-4fe1-9a5c-000308b1f0cf"), new Guid("241c9e1e-2944-4632-bc9c-9b0f43da7243") },
-                    { new Guid("c49ffc32-a24f-4d7a-8c64-b9fb799430aa"), new DateTime(2026, 11, 17, 13, 40, 7, 382, DateTimeKind.Utc).AddTicks(9965), new Guid("00000000-0000-0000-0000-000000000000"), null, null, new Guid("0275297e-4f2e-4ce9-8a28-c39545b788b0"), new Guid("13519b6f-8a7f-418d-8aba-f5bd954d7dd7") }
+                    { new Guid("3150d14e-1881-4b28-a637-85b070c77f07"), new DateTime(2026, 11, 23, 0, 0, 0, 0, DateTimeKind.Utc), new Guid("00000000-0000-0000-0000-000000000000"), null, null, "Users.Delete" },
+                    { new Guid("3f4a3310-b7e6-4680-94da-9f37833b4113"), new DateTime(2026, 11, 23, 0, 0, 0, 0, DateTimeKind.Utc), new Guid("00000000-0000-0000-0000-000000000000"), null, null, "Roles.Manage" },
+                    { new Guid("9f073bd3-26f4-45a7-92bc-3acac0bfe715"), new DateTime(2026, 11, 23, 0, 0, 0, 0, DateTimeKind.Utc), new Guid("00000000-0000-0000-0000-000000000000"), null, null, "Users.Read" }
                 });
 
             migrationBuilder.InsertData(
@@ -353,9 +344,21 @@ namespace TwitterClone.Infrastructure.Persistence.Migrations
                 columns: new[] { "Id", "CreatedAt", "CreatedBy", "ModifiedAt", "ModifiedBy", "Name" },
                 values: new object[,]
                 {
-                    { new Guid("5aad7fa0-2a4e-4c99-b8ec-c704fa82f8e3"), new DateTime(2026, 11, 17, 13, 40, 7, 382, DateTimeKind.Utc).AddTicks(4975), new Guid("00000000-0000-0000-0000-000000000000"), null, null, "User" },
-                    { new Guid("671c3ac4-6ef5-4252-9df0-eb428215dae3"), new DateTime(2026, 11, 17, 13, 40, 7, 382, DateTimeKind.Utc).AddTicks(4973), new Guid("00000000-0000-0000-0000-000000000000"), null, null, "Moderator" },
-                    { new Guid("b8f9fdfe-53aa-460a-b4dd-5c4739dcad8c"), new DateTime(2026, 11, 17, 13, 40, 7, 382, DateTimeKind.Utc).AddTicks(4970), new Guid("00000000-0000-0000-0000-000000000000"), null, null, "Admin" }
+                    { new Guid("784c2c7c-f2a0-4050-b3f7-0b20e21d46e3"), new DateTime(2026, 11, 23, 0, 0, 0, 0, DateTimeKind.Utc), new Guid("00000000-0000-0000-0000-000000000000"), null, null, "Moderator" },
+                    { new Guid("b6bbbcd6-0705-4373-bd09-d7df25cca2df"), new DateTime(2026, 11, 23, 0, 0, 0, 0, DateTimeKind.Utc), new Guid("00000000-0000-0000-0000-000000000000"), null, null, "User" },
+                    { new Guid("dc85b434-de09-44e5-9ed1-5886e21421ae"), new DateTime(2026, 11, 23, 0, 0, 0, 0, DateTimeKind.Utc), new Guid("00000000-0000-0000-0000-000000000000"), null, null, "Admin" }
+                });
+
+            migrationBuilder.InsertData(
+                table: "RolePermissions",
+                columns: new[] { "Id", "CreatedAt", "CreatedBy", "ModifiedAt", "ModifiedBy", "PermissionId", "RoleId" },
+                values: new object[,]
+                {
+                    { new Guid("0985ea89-e859-421c-ac32-d25ae956464e"), new DateTime(2026, 11, 23, 0, 0, 0, 0, DateTimeKind.Utc), new Guid("00000000-0000-0000-0000-000000000000"), null, null, new Guid("9f073bd3-26f4-45a7-92bc-3acac0bfe715"), new Guid("dc85b434-de09-44e5-9ed1-5886e21421ae") },
+                    { new Guid("1401901b-3fe6-4e3f-9854-9c31338de432"), new DateTime(2026, 11, 23, 0, 0, 0, 0, DateTimeKind.Utc), new Guid("00000000-0000-0000-0000-000000000000"), null, null, new Guid("3150d14e-1881-4b28-a637-85b070c77f07"), new Guid("dc85b434-de09-44e5-9ed1-5886e21421ae") },
+                    { new Guid("3850ecbd-8ed0-4f76-a437-e566fd5ed490"), new DateTime(2026, 11, 23, 0, 0, 0, 0, DateTimeKind.Utc), new Guid("00000000-0000-0000-0000-000000000000"), null, null, new Guid("3f4a3310-b7e6-4680-94da-9f37833b4113"), new Guid("dc85b434-de09-44e5-9ed1-5886e21421ae") },
+                    { new Guid("9f09f2e7-1255-4c97-8a05-3369f1b6290f"), new DateTime(2026, 11, 23, 0, 0, 0, 0, DateTimeKind.Utc), new Guid("00000000-0000-0000-0000-000000000000"), null, null, new Guid("9f073bd3-26f4-45a7-92bc-3acac0bfe715"), new Guid("784c2c7c-f2a0-4050-b3f7-0b20e21d46e3") },
+                    { new Guid("dbf270d8-faf9-4f66-a180-72f543824190"), new DateTime(2026, 11, 23, 0, 0, 0, 0, DateTimeKind.Utc), new Guid("00000000-0000-0000-0000-000000000000"), null, null, new Guid("3150d14e-1881-4b28-a637-85b070c77f07"), new Guid("784c2c7c-f2a0-4050-b3f7-0b20e21d46e3") }
                 });
 
             migrationBuilder.CreateIndex(
