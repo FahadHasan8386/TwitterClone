@@ -1,4 +1,5 @@
-﻿using TwitterClone.Application.Interfaces;
+﻿using Microsoft.EntityFrameworkCore;
+using TwitterClone.Application.Interfaces;
 using TwitterClone.Application.Interfaces.Repository;
 using TwitterClone.Domain.Entities;
 using TwitterClone.Infrastructure.Persistence;
@@ -27,36 +28,48 @@ namespace TwitterClone.Infrastructure.Repositories
 
         public User UpdateUser(User user)
         {
-            var existingUser = _context.Users.SingleOrDefault(u => u.Id == user.Id);
-            if (existingUser != null)
-            {
-                _context.Entry(existingUser).CurrentValues.SetValues(user);
-                _context.SaveChanges();
-            }
+            _context.Users.Update(user);
+            _context.SaveChanges();
             return user;
         }
 
         public bool DeleteUser(User user)
         {
-            _context.Users.Remove(user);
-            _context.SaveChanges();
-            return true;
+            return _users.Remove(user);
         }
 
         public User? GetUserById(Guid id)
         {
-            return _context.Users.SingleOrDefault(u => u.Id == id);
+            var userQueryable = _context.Users
+                .Include(u => u.UserRoles)
+                    .ThenInclude(ur => ur.Role)
+                        .ThenInclude(r => r.RolePermissions)
+                            .ThenInclude(rp => rp.Permission)
+                .Where(u => u.Id == id);
+
+            var queryString = userQueryable.ToQueryString();
+
+            return userQueryable.SingleOrDefault();
         }
 
         public List<User> GetUsers()
         {
-            return _context.Users.ToList();
+            return _users.ToList();
         }
-
+        // IMPORTANT: Lazy Loading & Eager Loading
         public User? GetUserByEmail(string email)
         {
-            return _context.Users.SingleOrDefault(u =>
-                string.Equals(u.Email, email.Trim(), StringComparison.OrdinalIgnoreCase));
+            var userQueryable = _context.Users
+                .Include(u => u.UserRoles)
+                    .ThenInclude(ur => ur.Role)
+                        .ThenInclude(r => r.RolePermissions)
+                            .ThenInclude(rp => rp.Permission)
+                .Where(u => u.Email == email);
+
+            var queryString = userQueryable.ToQueryString();
+
+            return userQueryable.SingleOrDefault();
+
         }
 
         public void AddUserRole(UserRole userRole)
