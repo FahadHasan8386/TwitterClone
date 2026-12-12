@@ -8,6 +8,7 @@ using System.Text;
 using System.Threading.Tasks;
 using TwitterClone.Application.Dtos;
 using TwitterClone.Application.Interfaces.Auth;
+using TwitterClone.Domain.Constants;
 
 namespace TwitterClone.Infrastructure.Auth
 {
@@ -29,6 +30,16 @@ namespace TwitterClone.Infrastructure.Auth
                 new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString() ),
                 new Claim(JwtRegisteredClaimNames.Email,  user.Email )
             };
+
+            foreach (var role in user.Roles)
+            {
+                claims.Add(new Claim(RoleNames.ClaimType, role));
+            }
+
+            foreach (var permission in user.Permissions)
+            {
+                claims.Add(new Claim(PermissionNames.ClaimType, permission));
+            }
 
             var signKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtSettings.Key));
             var expiryTime = DateTime.UtcNow.AddMinutes(_jwtSettings.ExpiryTimeInMinutes);
