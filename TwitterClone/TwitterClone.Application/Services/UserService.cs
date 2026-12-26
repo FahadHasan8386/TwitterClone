@@ -5,6 +5,7 @@ using TwitterClone.Application.Interfaces.Auth;
 using TwitterClone.Application.Interfaces.Repository;
 using TwitterClone.Application.Interfaces.Service;
 using TwitterClone.Application.Mappings;
+using TwitterClone.Domain.Constants;
 using TwitterClone.Domain.Entities;
 
 namespace TwitterClone.Application.Services
@@ -22,6 +23,8 @@ namespace TwitterClone.Application.Services
         private readonly INotificationRepository _notificationRepository;
         private readonly IPasswordHasher _passwordHasher;
 
+        private readonly IRoleRepository _roleRepository;
+
         public UserService(
             IUserRepository userRepository,
             ITweetRepository tweetRepository,
@@ -32,7 +35,8 @@ namespace TwitterClone.Application.Services
             IFollowRepository followRepository,
             IMessageRepository messageRepository,
             INotificationRepository notificationRepository,
-            IPasswordHasher passwordHasher)
+            IPasswordHasher passwordHasher,
+            IRoleRepository roleRepository)
         {
             _userRepository = userRepository;
             _tweetRepository = tweetRepository;
@@ -44,6 +48,7 @@ namespace TwitterClone.Application.Services
             _messageRepository = messageRepository;
             _notificationRepository = notificationRepository;
             _passwordHasher = passwordHasher;
+            _roleRepository = roleRepository;
         }
 
         public UserDto? CreateUser(CreateUserDto createUserDto)
@@ -62,14 +67,21 @@ namespace TwitterClone.Application.Services
                 return null;
             }
 
-            var createdUser = _userRepository.AddUser(new User()
+            var user = new User()
             {
                 FirstName = createUserDto.FirstName.Trim(),
                 LastName = createUserDto.LastName.Trim(),
                 Email = createUserDto.Email.Trim(),
                 Username = createUserDto.Username.Trim(),
-                PasswordHash = _passwordHasher.Hash(createUserDto.ToDto(), createUserDto.Password)
-            });
+                PasswordHash = _passwordHasher.Hash(createUserDto.ToDto(), createUserDto.Password),
+            };
+
+            var userRole = _roleRepository.GetRoleByName(RoleNames.User)
+                    ?? throw new InvalidOperationException($"The '{RoleNames.User}' role is missing. Did you run the migration?");
+
+            user.UserRoles.Add(new UserRole(Guid.NewGuid()) { Role = userRole });
+
+            var createdUser = _userRepository.AddUser(user);
 
             return createdUser.ToDto();
         }
@@ -152,6 +164,77 @@ namespace TwitterClone.Application.Services
             _userRepository.UpdateUser(user);
 
             return user.ToDto();
+        }
+
+        public SetRolesResult SetRoles(Guid actorId, bool actorIsSuperAdmin, Guid userId, List<string> roleNames)
+        {
+            // Rule 1
+            if (actorId == userId)
+            {
+                return SetRolesResult.NotAllowed("You can't change your own roles.");
+            }
+
+            var user = _userRepository.GetUserById(userId);
+            if (user is null)
+            {
+                return SetRolesResult.NotFound();
+            }
+
+            var current = user.UserRoles.Select(ur => ur.Role.Name).ToHashSet();
+
+            // Rule 2
+            if (current.Contains(RoleNames.SuperAdmin))
+            {
+                return SetRolesResult.NotAllowed("The super admin's roles are set in configuration.");
+            }
+
+            // Rule 4: editing an admin
+            if (current.Contains(RoleNames.Admin) && !actorIsSuperAdmin)
+            {
+                return SetRolesResult.NotAllowed("Only the super admin can change an admin's roles.");
+            }
+
+            // Match names case-insensitively, then use the stored spelling.
+            var rolesByName = _roleRepository.GetRoles().ToDictionary(r => r.Name, StringComparer.OrdinalIgnoreCase);
+
+            var requested = roleNames
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Select(name => name.Trim())
+                .Append(RoleNames.User) // Rule 5
+                .ToList();
+
+            var unknown = requested.FirstOrDefault(name => !rolesByName.ContainsKey(name));
+            if (unknown is not null)
+            {
+                return SetRolesResult.Invalid($"Unknown role '{unknown}'.");
+            }
+
+            var wanted = requested.Select(name => rolesByName[name].Name).ToHashSet();
+
+            // Rule 3
+            if (wanted.Contains(RoleNames.SuperAdmin))
+            {
+                return SetRolesResult.NotAllowed("The SuperAdmin role is set in configuration only.");
+            }
+
+            // Rule 4: granting Admin
+            if (wanted.Contains(RoleNames.Admin) && !actorIsSuperAdmin)
+            {
+                return SetRolesResult.NotAllowed("Only the super admin can grant the Admin role.");
+            }
+
+            foreach (var userRole in user.UserRoles.Where(ur => !wanted.Contains(ur.Role.Name)).ToList())
+            {
+                _userRepository.RemoveUserRole(userRole);
+            }
+
+            foreach (var name in wanted.Where(name => !current.Contains(name)))
+            {
+                _userRepository.AddUserRole(new UserRole(Guid.NewGuid()) { UserId = user.Id, RoleId = rolesByName[name].Id });
+            }
+
+            // Reload, so the DTO has every role and permission name.
+            return SetRolesResult.Ok(_userRepository.GetUserById(userId)!.ToDto());
         }
     }
 }
