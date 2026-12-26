@@ -1,6 +1,7 @@
-﻿using System.ComponentModel.DataAnnotations;
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
+using TwitterClone.Api.Extensions;
 using TwitterClone.Application.Dtos;
 using TwitterClone.Application.Interfaces;
 using TwitterClone.Application.Interfaces.Service;
@@ -69,6 +70,27 @@ namespace TwitterClone.Api.Controllers
             return Ok(user);
         }
 
+
+        // GET /api/users/me
+        [HttpGet("me")]
+        [ProducesResponseType(typeof(UserDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public IActionResult GetMe()
+        {
+            var user = _userService.GetUserById(User.GetUserId());
+            return user is null ? NotFound() : Ok(user);
+        }
+
+        // PUT /api/users/me
+        [HttpPut("me")]
+        [ProducesResponseType(typeof(UserDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public IActionResult UpdateMe([FromBody] UpdateUserDto updateUserDto)
+        {
+            var user = _userService.UpdateUser(User.GetUserId(), updateUserDto);
+            return user is null ? NotFound() : Ok(user);
+        }
 
         // PUT /api/users/{id}
         [HttpPut("{id}")]
