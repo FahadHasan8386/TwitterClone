@@ -5,6 +5,7 @@ using TwitterClone.Application.Interfaces.Auth;
 using TwitterClone.Application.Interfaces.Repository;
 using TwitterClone.Application.Interfaces.Service;
 using TwitterClone.Application.Mappings;
+using TwitterClone.Domain.Constants;
 using TwitterClone.Domain.Entities;
 
 namespace TwitterClone.Application.Services
@@ -22,6 +23,8 @@ namespace TwitterClone.Application.Services
         private readonly INotificationRepository _notificationRepository;
         private readonly IPasswordHasher _passwordHasher;
 
+        private readonly IRoleRepository _roleRepository;
+
         public UserService(
             IUserRepository userRepository,
             ITweetRepository tweetRepository,
@@ -32,7 +35,8 @@ namespace TwitterClone.Application.Services
             IFollowRepository followRepository,
             IMessageRepository messageRepository,
             INotificationRepository notificationRepository,
-            IPasswordHasher passwordHasher)
+            IPasswordHasher passwordHasher,
+            IRoleRepository roleRepository)
         {
             _userRepository = userRepository;
             _tweetRepository = tweetRepository;
@@ -44,6 +48,7 @@ namespace TwitterClone.Application.Services
             _messageRepository = messageRepository;
             _notificationRepository = notificationRepository;
             _passwordHasher = passwordHasher;
+            _roleRepository = roleRepository;
         }
 
         public UserDto? CreateUser(CreateUserDto createUserDto)
@@ -62,14 +67,21 @@ namespace TwitterClone.Application.Services
                 return null;
             }
 
-            var createdUser = _userRepository.AddUser(new User()
+            var user = new User()
             {
                 FirstName = createUserDto.FirstName.Trim(),
                 LastName = createUserDto.LastName.Trim(),
                 Email = createUserDto.Email.Trim(),
                 Username = createUserDto.Username.Trim(),
-                PasswordHash = _passwordHasher.Hash(createUserDto.ToDto(), createUserDto.Password)
-            });
+                PasswordHash = _passwordHasher.Hash(createUserDto.ToDto(), createUserDto.Password),
+            };
+
+            var userRole = _roleRepository.GetRoleByName(RoleNames.User)
+                    ?? throw new InvalidOperationException($"The '{RoleNames.User}' role is missing. Did you run the migration?");
+
+            user.UserRoles.Add(new UserRole(Guid.NewGuid()) { Role = userRole });
+
+            var createdUser = _userRepository.AddUser(user);
 
             return createdUser.ToDto();
         }
