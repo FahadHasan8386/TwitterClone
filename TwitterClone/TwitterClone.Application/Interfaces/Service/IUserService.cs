@@ -11,5 +11,6 @@ namespace TwitterClone.Application.Interfaces.Service
         UserDto? UpdateUserPhoneNumber(Guid id, string phoneNumber);
         bool DeleteUser(Guid id);
         List<UserDto> GetUsers();
+        SetRolesResult SetRoles(Guid actorId, bool actorIsSuperAdmin, Guid userId, List<string> roleNames);
     }
 }

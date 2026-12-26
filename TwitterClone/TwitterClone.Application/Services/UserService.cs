@@ -165,5 +165,76 @@ namespace TwitterClone.Application.Services
 
             return user.ToDto();
         }
+
+        public SetRolesResult SetRoles(Guid actorId, bool actorIsSuperAdmin, Guid userId, List<string> roleNames)
+        {
+            // Rule 1
+            if (actorId == userId)
+            {
+                return SetRolesResult.NotAllowed("You can't change your own roles.");
+            }
+
+            var user = _userRepository.GetUserById(userId);
+            if (user is null)
+            {
+                return SetRolesResult.NotFound();
+            }
+
+            var current = user.UserRoles.Select(ur => ur.Role.Name).ToHashSet();
+
+            // Rule 2
+            if (current.Contains(RoleNames.SuperAdmin))
+            {
+                return SetRolesResult.NotAllowed("The super admin's roles are set in configuration.");
+            }
+
+            // Rule 4: editing an admin
+            if (current.Contains(RoleNames.Admin) && !actorIsSuperAdmin)
+            {
+                return SetRolesResult.NotAllowed("Only the super admin can change an admin's roles.");
+            }
+
+            // Match names case-insensitively, then use the stored spelling.
+            var rolesByName = _roleRepository.GetRoles().ToDictionary(r => r.Name, StringComparer.OrdinalIgnoreCase);
+
+            var requested = roleNames
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Select(name => name.Trim())
+                .Append(RoleNames.User) // Rule 5
+                .ToList();
+
+            var unknown = requested.FirstOrDefault(name => !rolesByName.ContainsKey(name));
+            if (unknown is not null)
+            {
+                return SetRolesResult.Invalid($"Unknown role '{unknown}'.");
+            }
+
+            var wanted = requested.Select(name => rolesByName[name].Name).ToHashSet();
+
+            // Rule 3
+            if (wanted.Contains(RoleNames.SuperAdmin))
+            {
+                return SetRolesResult.NotAllowed("The SuperAdmin role is set in configuration only.");
+            }
+
+            // Rule 4: granting Admin
+            if (wanted.Contains(RoleNames.Admin) && !actorIsSuperAdmin)
+            {
+                return SetRolesResult.NotAllowed("Only the super admin can grant the Admin role.");
+            }
+
+            foreach (var userRole in user.UserRoles.Where(ur => !wanted.Contains(ur.Role.Name)).ToList())
+            {
+                _userRepository.RemoveUserRole(userRole);
+            }
+
+            foreach (var name in wanted.Where(name => !current.Contains(name)))
+            {
+                _userRepository.AddUserRole(new UserRole(Guid.NewGuid()) { UserId = user.Id, RoleId = rolesByName[name].Id });
+            }
+
+            // Reload, so the DTO has every role and permission name.
+            return SetRolesResult.Ok(_userRepository.GetUserById(userId)!.ToDto());
+        }
     }
 }
