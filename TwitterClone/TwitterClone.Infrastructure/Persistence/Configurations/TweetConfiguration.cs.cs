@@ -23,7 +23,8 @@ namespace TwitterClone.Infrastructure.Persistence.Configurations
                 .IsRequired();
 
             // A user can have many tweets.
-            builder.HasOne<User>()
+            // Name the navigation: without it EF adds a second relationship with a "UserId1" column.
+            builder.HasOne(t => t.User)
                 .WithMany()
                 .HasForeignKey(t => t.UserId)
                 .OnDelete(DeleteBehavior.Cascade);

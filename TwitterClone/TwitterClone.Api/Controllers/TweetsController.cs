@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TwitterClone.Api.Extensions;
 using TwitterClone.Application.Dtos;
@@ -9,6 +10,7 @@ namespace TwitterClone.Api.Controllers
     // api/tweets
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class TweetsController : ControllerBase
     {
 
