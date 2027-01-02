@@ -1,4 +1,5 @@
-﻿using TwitterClone.Application.Interfaces;
+﻿using Microsoft.EntityFrameworkCore;
+using TwitterClone.Application.Interfaces;
 using TwitterClone.Domain.Entities;
 using TwitterClone.Infrastructure.Persistence;
 
@@ -13,53 +14,60 @@ namespace TwitterClone.Infrastructure.Repositories
         {
             _context = context;
         }
+
         public Tweet AddTweet(Tweet tweet)
         {
             _context.Tweets.Add(tweet);
             _context.SaveChanges();
-
             return tweet;
         }
 
         public Tweet UpdateTweet(Tweet tweet)
         {
-            var existingTweet = _context.Tweets.SingleOrDefault(t => t.Id == tweet.Id);
-            if (existingTweet != null)
-            {
-                _context.Entry(existingTweet).CurrentValues.SetValues(tweet);
-                _context.SaveChanges();
-            }
+            _context.Tweets.Update(tweet);
+            _context.SaveChanges();
             return tweet;
         }
 
         public bool DeleteTweet(Tweet tweet)
         {
             _context.Tweets.Remove(tweet);
-            _context.SaveChanges();
-            return true;
+            return _context.SaveChanges() > 0;
         }
 
         public int DeleteTweetsByUserId(Guid userId)
         {
-            var tweets = _context.Tweets.Where(t => t.UserId == userId).ToList();
-            _context.Tweets.RemoveRange(tweets);
-            _context.SaveChanges();
-            return tweets.Count ;
+            return _context.Tweets.Where(t => t.UserId == userId).ExecuteDelete();
         }
 
         public Tweet? GetTweetById(Guid id)
         {
-            return _context.Tweets.SingleOrDefault(t => t.Id == id);
+            return _context.Tweets
+                .Include(t => t.User)
+                .SingleOrDefault(t => t.Id == id);
         }
 
         public List<Tweet> GetTweets()
         {
-            return _context.Tweets.ToList();
+            return _context.Tweets.Include(t => t.User).ToList();
         }
-
         public List<Tweet> GetTweetsByUserId(Guid userId)
         {
-            return _context.Tweets.Where(t => t.UserId == userId).ToList();
+            return _context.Tweets
+                .Include(t => t.User)
+                .Where(t => t.UserId == userId)
+                .ToList();
+        }
+
+        public List<Tweet> GetFeed(int skip, int take)
+        {
+            return _context.Tweets
+                .AsNoTracking()
+                .Include(t => t.User)
+                .OrderByDescending(t => t.CreatedAt)
+                .Skip(skip)
+                .Take(take)
+                .ToList();
         }
     }
 }

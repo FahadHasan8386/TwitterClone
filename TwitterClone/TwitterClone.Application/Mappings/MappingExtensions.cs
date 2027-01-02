@@ -60,7 +60,10 @@ namespace TwitterClone.Application.Mappings
                 UserId = tweet.UserId,
                 Content = tweet.Content,
                 CreatedAt = tweet.CreatedAt,
-                ModifiedAt = tweet.ModifiedAt
+                ModifiedAt = tweet.ModifiedAt,
+                AuthorName = $"{tweet.User?.FirstName} {tweet.User?.LastName}".Trim(),
+                AuthorUsername = tweet.User?.Username ?? string.Empty,
+                AuthorAvatarUrl = tweet.User?.AvatarUrl
             };
         }
 
