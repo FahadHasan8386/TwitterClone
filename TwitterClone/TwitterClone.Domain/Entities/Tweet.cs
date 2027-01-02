@@ -32,6 +32,8 @@ public class Tweet : BaseEntity , ILikeable
         set { _userId = value; }
     }
 
+    public User User { get; set; }
+
     public string Content
     {
         get { return _content; }
@@ -63,4 +65,5 @@ public class Tweet : BaseEntity , ILikeable
         }
         return true;
     }
+
 }

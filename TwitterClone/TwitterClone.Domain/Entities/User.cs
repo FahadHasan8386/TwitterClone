@@ -6,16 +6,17 @@ namespace TwitterClone.Domain.Entities;
 public class User : BaseEntity , IFollowable , INotifiable
 {
 
+    public User() : base(Guid.NewGuid())
+    {
+
+    }
+
     private string _firstName;
     private string _lastName;
     private string _email;
     private string? _phoneNumber;
     private string _passwordHash;
 
-    public User() : base(Guid.NewGuid())
-    {
-
-    }
 
     public string FirstName
     {
@@ -34,6 +35,7 @@ public class User : BaseEntity , IFollowable , INotifiable
         get { return _email; }
         set { _email = value; }
     }
+
     public string? PhoneNumber
     {
         get { return _phoneNumber; }
@@ -85,4 +87,3 @@ public class User : BaseEntity , IFollowable , INotifiable
         }
     }
 }
-
